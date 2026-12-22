@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encurtador de URL</title>
+<style>
+  :root { color-scheme: light dark; --bg: #eef3f1; --fg: #10261f; --accent: #0b6e54; --on: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #10201b; --fg: #e4efeb; --accent: #5fd0ad; --on: #06231a; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 1.5rem; background: var(--bg); color: var(--fg); font: 1rem/1.5 system-ui, sans-serif; }
+  main { width: min(34rem, calc(100vw - 3rem)); }
+  h1 { font-size: 2rem; margin: 0 0 1rem; }
+  form { display: flex; flex-wrap: wrap; gap: .5rem; }
+  input, button { font: inherit; padding: .75rem 1rem; border-radius: .5rem; border: 2px solid var(--accent); }
+  input { flex: 1 1 16rem; background: transparent; color: inherit; }
+  button { background: var(--accent); color: var(--on); cursor: pointer; }
+  #saida { margin-top: 1.5rem; overflow-wrap: anywhere; }
+  a { color: var(--accent); font-size: 1.25rem; margin-right: .75rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Encurtador de URL</h1>
+  <form id="form">
+    <input id="url" type="url" placeholder="https://exemplo.com/um/link/bem/longo" aria-label="URL longa" required>
+    <button>Encurtar</button>
+  </form>
+  <div id="saida" aria-live="polite"></div>
+</main>
+<script>
+  const form = document.getElementById('form');
+  const saida = document.getElementById('saida');
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    saida.textContent = 'Encurtando...';
+    try {
+      const res = await fetch('/api/shorten', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: document.getElementById('url').value })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      const link = document.createElement('a');
+      link.href = link.textContent = `${location.origin}/${data.code}`;
+      const copiar = document.createElement('button');
+      copiar.textContent = 'Copiar';
+      copiar.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(link.href);
+          copiar.textContent = 'Copiado';
+        } catch {
+          copiar.textContent = 'Copie manualmente';
+        }
+      };
+      saida.replaceChildren(link, copiar);
+    } catch (error) {
+      saida.textContent = error.message;
+    }
+  });
+</script>
+</body>
+</html>
